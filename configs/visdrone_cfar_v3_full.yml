@@ -1,0 +1,86 @@
+__include__: [
+  '../../dataset/visdrone_detection.yml',
+  '../../runtime.yml',
+  '../include/dataloader.yml',
+  '../include/optimizer.yml',
+  '../include/rtdetr_r50vd.yml',
+]
+
+output_dir: ./output/cfar_v3_full
+epoches: 350
+checkpoint_step: 25
+log_step: 100
+use_amp: False
+
+PResNet:
+  depth: 18
+  freeze_at: -1
+  freeze_norm: False
+  pretrained: False
+  use_wdff: False
+  use_sadf: False
+  wavelet_stages: []
+  stage4_width: 256
+  nbd_stages: []
+  return_idx: [0, 1, 2, 3]
+
+HybridEncoder:
+  in_channels: [128, 256, 256]
+  feat_strides: [8, 16, 32]
+  hidden_dim: 256
+  expansion: 0.5
+  dim_feedforward: 1024
+  use_encoder_idx: [2]
+  use_spam: False
+  use_cdfm: False
+  use_lsf: False
+  use_smf: False
+  use_srf: False
+  use_dcat: False
+  use_bsn: False
+  use_sga: False
+  use_cgf: False
+  # CFAR-DETR core modules
+  use_sacsn: True
+  sacsn_rank: 8
+  sacsn_grid: 4
+  sacsn_dw_kernel: 5
+  sacsn_adaptive: True
+  sacsn_hard_proj: False
+  use_s2_carrier: True
+  s2_channels: 64
+  s2_rank: 8
+  s2_use_scr_gate: True
+  s2_mode: sacsn_scr
+  use_scr_mod: True
+  scr_mod_mode: scr
+
+RTDETRTransformer:
+  eval_idx: -1
+  num_decoder_layers: 3
+  num_denoising: 100
+  feat_channels: [256, 256, 256]
+  feat_strides: [8, 16, 32]
+  num_levels: 3
+  use_cfc: False
+  # CFAR-DETR core modules
+  use_tm_cfar: True
+  tm_cfar_windows: [[13, 5], [9, 3], [5, 3]]
+  tm_cfar_delta: 0.15
+  tm_cfar_tau0: 0.01
+  tm_cfar_use_trim: True
+  tm_cfar_use_std: True
+
+optimizer:
+  type: AdamW
+  params:
+    - params: '^(?=.*backbone)(?=.*norm).*$'
+      lr: 0.00001
+      weight_decay: 0.
+    - params: '^(?=.*backbone)(?!.*norm).*$'
+      lr: 0.00001
+    - params: '^(?=.*(?:encoder|decoder))(?=.*(?:norm|bias|tau_d|raw_gamma|raw_beta|a2|b2|ev_alpha|fpn_a|fpn_b|fpn_eta|pan_a|pan_b|pan_eta|raw_lambda|raw_k)).*$'
+      weight_decay: 0.
+  lr: 0.0001
+  betas: [0.9, 0.999]
+  weight_decay: 0.0001
